@@ -31,8 +31,10 @@ class OCRService:
         result_dir = job_dir / "results"
 
         progress(0.05, desc="Preparing model")
-        model, tokenizer, device = self.models.get()
-        progress(0.25, desc=f"Running on {device}")
+        model, tokenizer, device = self.models.get(
+            lambda value, message: progress(value, desc=message)
+        )
+        progress(0.28, desc=f"Running on {device}")
 
         try:
             if source.suffix.lower() == ".pdf":
@@ -42,7 +44,10 @@ class OCRService:
                     int(pdf_dpi),
                     self.settings.max_pdf_pages,
                 )
-                progress(0.35, desc=f"Parsing {len(pages)} PDF page(s)")
+                progress(
+                    0.35,
+                    desc=f"Parsing {len(pages)} PDF page(s). This can take several minutes.",
+                )
                 output, _ = model.infer_multi(
                     tokenizer,
                     prompt="<image>Multi page parsing.",
@@ -56,7 +61,7 @@ class OCRService:
                 )
             else:
                 crop_mode = image_mode == "Detailed"
-                progress(0.35, desc="Parsing image")
+                progress(0.35, desc="Parsing image. This can take several minutes.")
                 model.infer(
                     tokenizer,
                     prompt="<image>document parsing.",
