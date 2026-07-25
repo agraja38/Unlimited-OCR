@@ -1,5 +1,7 @@
 # Unlimited OCR Web
 
+**Version 0.0.2**
+
 A simple, cross-platform web interface for
 [Baidu Unlimited-OCR](https://github.com/baidu/Unlimited-OCR). Upload an image
 or PDF, run OCR locally, preview the Markdown result, and download every
@@ -20,7 +22,8 @@ powershell -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.c
 ```
 
 On first OCR, the app downloads the pinned model weights (about 6.7 GB) from
-Hugging Face.
+Hugging Face. The download is resumable: if the connection is interrupted,
+run OCR again and it continues from the saved partial file.
 
 ## Double-click to launch
 
@@ -98,6 +101,13 @@ Environment variables:
 | `UNLIMITED_OCR_MAX_FILE_MB` | `200` | Upload size limit |
 | `UNLIMITED_OCR_MAX_PDF_PAGES` | `50` | PDF page limit |
 | `OCR_USERNAME` / `OCR_PASSWORD` | unset | Optional web login |
+| `HF_HUB_DISABLE_XET` | `1` | Set to `0` to opt into Hugging Face Xet downloads |
+
+## Version 0.0.2
+
+- Keeps progress inside the Run OCR button so it cannot cover result text.
+- Uses a resumable, lower-concurrency model download with timeout and retry.
+- Shows clear download, model-loading, and inference stages for long jobs.
 
 ## Development
 

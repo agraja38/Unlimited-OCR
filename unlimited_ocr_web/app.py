@@ -26,7 +26,7 @@ def build_app(settings: Settings) -> gr.Blocks:
         image_mode: str,
         pdf_dpi: int,
         max_length: int,
-        progress: gr.Progress = gr.Progress(track_tqdm=True),
+        progress: gr.Progress = gr.Progress(track_tqdm=False),
     ) -> tuple[str, str, dict, dict]:
         try:
             status_text, markdown, archive, preview_images = service.process(
@@ -129,7 +129,8 @@ def build_app(settings: Settings) -> gr.Blocks:
             api_name="ocr",
             concurrency_limit=1,
             concurrency_id="model",
-            show_progress="full",
+            show_progress="minimal",
+            show_progress_on=run_button,
         )
         upload.clear(
             fn=lambda: (

@@ -2,14 +2,16 @@ from __future__ import annotations
 
 import os
 import threading
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 os.environ.setdefault("PYTORCH_ENABLE_MPS_FALLBACK", "1")
-os.environ.setdefault("HF_XET_HIGH_PERFORMANCE", "1")
 
 from .compat import patch_model_for_selected_device
 from .config import MODEL_ID, MODEL_REVISION, Settings
+
+ProgressCallback = Callable[[float, str], None]
 
 
 class ModelManager:
@@ -22,16 +24,53 @@ class ModelManager:
         self._device: Any = None
         self._lock = threading.Lock()
 
-    def _download(self) -> Path:
+    @staticmethod
+    def _report(progress: ProgressCallback | None, value: float, message: str) -> None:
+        if progress is not None:
+            progress(value, message)
+
+    def _download(self, progress: ProgressCallback | None = None) -> Path:
         from huggingface_hub import snapshot_download
 
         self.settings.model_dir.mkdir(parents=True, exist_ok=True)
-        snapshot_download(
-            repo_id=MODEL_ID,
-            revision=MODEL_REVISION,
-            local_dir=self.settings.model_dir,
-            ignore_patterns=["assets/*", "wheel/*", "Unlimited-OCR.pdf"],
-        )
+        weights_ready = any(self.settings.model_dir.glob("*.safetensors"))
+        if weights_ready:
+            message = "Checking cached model files"
+        else:
+            message = (
+                "Downloading the 6.7 GB model (first run only). "
+                "Interrupted downloads resume automatically."
+            )
+        self._report(progress, 0.08, message)
+
+        last_error: Exception | None = None
+        for attempt in range(2):
+            try:
+                snapshot_download(
+                    repo_id=MODEL_ID,
+                    revision=MODEL_REVISION,
+                    local_dir=self.settings.model_dir,
+                    ignore_patterns=["assets/*", "wheel/*", "Unlimited-OCR.pdf"],
+                    max_workers=2,
+                    etag_timeout=30,
+                )
+                last_error = None
+                break
+            except Exception as exc:
+                last_error = exc
+                if attempt == 0:
+                    self._report(
+                        progress,
+                        0.1,
+                        "The download was interrupted. Retrying from the saved partial file…",
+                    )
+        if last_error is not None:
+            raise RuntimeError(
+                "Model download failed after two attempts. Check the internet connection "
+                "and run OCR again; the partial download has been preserved."
+            ) from last_error
+
+        self._report(progress, 0.14, "Model download verified")
         patch_model_for_selected_device(self.settings.model_dir)
         return self.settings.model_dir
 
@@ -53,7 +92,10 @@ class ModelManager:
             return torch.device("mps")
         return torch.device("cpu")
 
-    def get(self) -> tuple[Any, Any, Any]:
+    def get(
+        self,
+        progress: ProgressCallback | None = None,
+    ) -> tuple[Any, Any, Any]:
         if self._model is not None:
             return self._model, self._tokenizer, self._device
 
@@ -64,15 +106,17 @@ class ModelManager:
             import torch
             from transformers import AutoModel, AutoTokenizer
 
-            model_dir = self._download()
+            model_dir = self._download(progress)
             device = self._choose_device(torch)
             dtype = torch.bfloat16
 
+            self._report(progress, 0.17, "Loading tokenizer")
             tokenizer = AutoTokenizer.from_pretrained(
                 model_dir,
                 trust_remote_code=True,
                 local_files_only=True,
             )
+            self._report(progress, 0.2, "Loading model weights into memory")
             model = AutoModel.from_pretrained(
                 model_dir,
                 trust_remote_code=True,
@@ -80,9 +124,11 @@ class ModelManager:
                 use_safetensors=True,
                 dtype=dtype,
             )
+            self._report(progress, 0.23, f"Preparing model on {device}")
             model = model.eval().to(device)
 
             self._model = model
             self._tokenizer = tokenizer
             self._device = device
+            self._report(progress, 0.25, "Model ready")
             return model, tokenizer, device
