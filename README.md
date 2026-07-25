@@ -19,25 +19,31 @@ generated artifact as a ZIP file.
 powershell -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/agraja38/Unlimited-OCR/main/scripts/install-windows.ps1 | iex"
 ```
 
-The installer prints the launch command when it finishes. On first OCR, the
-app downloads the pinned model weights (about 6.7 GB) from Hugging Face.
+On first OCR, the app downloads the pinned model weights (about 6.7 GB) from
+Hugging Face.
 
-## Launch
+## Double-click to launch
 
-macOS:
+The installer adds `Unlimited-OCR.html` to your Desktop. It opens in your
+default browser and automatically connects when the local OCR server is ready.
 
-```bash
-~/Applications/Unlimited-OCR-Web/run-web.sh
+- **macOS:** double-click `run-web.command` inside
+  `~/Applications/Unlimited-OCR-Web`.
+- **Windows:** double-click `run-web.cmd` inside
+  `%LOCALAPPDATA%\Unlimited-OCR-Web`.
+
+The platform launcher starts the Python model server and opens the web app in
+your default browser. If the server is already running, you can double-click
+`Unlimited-OCR.html` directly.
+
+Terminal launch commands remain available:
+
+```text
+macOS:  ~/Applications/Unlimited-OCR-Web/run-web.command
+Windows: %LOCALAPPDATA%\Unlimited-OCR-Web\run-web.cmd
 ```
 
-Windows:
-
-```powershell
-& "$env:LOCALAPPDATA\Unlimited-OCR-Web\run-web.ps1"
-```
-
-Then open [http://localhost:7860](http://localhost:7860). Other devices on the
-same network can use the address printed in the terminal.
+Other devices on the same network can use the address printed in the terminal.
 
 To create a temporary public Gradio link:
 
@@ -65,6 +71,9 @@ python -m pip install -U pip
 python -m pip install -e .
 python app.py
 ```
+
+`python app.py` opens the default browser automatically. Use
+`python app.py --no-browser` when running on a headless machine.
 
 ## Supported systems
 

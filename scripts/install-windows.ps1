@@ -27,6 +27,14 @@ if (Test-Path (Join-Path $InstallDir ".git")) {
 $Python = Join-Path $InstallDir ".venv\Scripts\python.exe"
 & $Uv.Source pip install --python $Python -e $InstallDir
 
+$DesktopDir = [Environment]::GetFolderPath("Desktop")
+if ($DesktopDir) {
+    Copy-Item (Join-Path $InstallDir "Unlimited-OCR.html") (Join-Path $DesktopDir "Unlimited-OCR.html") -Force
+}
+
 Write-Host ""
 Write-Host "Installed Unlimited OCR Web."
-Write-Host "Launch it with: & `"$InstallDir\run-web.ps1`""
+Write-Host "Double-click `"$InstallDir\run-web.cmd`" to start it."
+if ($DesktopDir) {
+    Write-Host "A browser launcher was also copied to `"$DesktopDir\Unlimited-OCR.html`"."
+}
