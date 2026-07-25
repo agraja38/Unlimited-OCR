@@ -1,11 +1,12 @@
 # Unlimited OCR Web
 
-**Version 0.0.2**
+**Version 0.0.3**
 
 A simple, cross-platform web interface for
 [Baidu Unlimited-OCR](https://github.com/baidu/Unlimited-OCR). Upload an image
-or PDF, run OCR locally, preview the Markdown result, and download every
-generated artifact as a ZIP file.
+or PDF and run OCR locally. PDFs download as searchable PDFs with their
+original visible pages preserved. Images download directly in their original
+image format—never as ZIP files.
 
 ## One-line install
 
@@ -25,19 +26,20 @@ On first OCR, the app downloads the pinned model weights (about 6.7 GB) from
 Hugging Face. The download is resumable: if the connection is interrupted,
 run OCR again and it continues from the saved partial file.
 
-## Double-click to launch
+## Desktop app
 
-The installer adds `Unlimited-OCR.html` to your Desktop. It opens in your
-default browser and automatically connects when the local OCR server is ready.
+The installer adds an **Unlimited OCR** app icon to your Desktop:
 
-- **macOS:** double-click `run-web.command` inside
-  `~/Applications/Unlimited-OCR-Web`.
-- **Windows:** double-click `run-web.cmd` inside
-  `%LOCALAPPDATA%\Unlimited-OCR-Web`.
+- **macOS:** `Unlimited OCR.app`
+- **Windows:** `Unlimited OCR.lnk`
 
-The platform launcher starts the Python model server and opens the web app in
-your default browser. If the server is already running, you can double-click
-`Unlimited-OCR.html` directly.
+Double-click it to start the local OCR service and open the web app in your
+default browser. Use **Quit service** in the web app to stop it. The quit
+control only accepts requests from the same computer.
+
+The installer also keeps `Unlimited-OCR.html` as a lightweight browser
+launcher. The original platform scripts remain available inside the install
+directory.
 
 Terminal launch commands remain available:
 
@@ -102,6 +104,29 @@ Environment variables:
 | `UNLIMITED_OCR_MAX_PDF_PAGES` | `50` | PDF page limit |
 | `OCR_USERNAME` / `OCR_PASSWORD` | unset | Optional web login |
 | `HF_HUB_DISABLE_XET` | `1` | Set to `0` to opt into Hugging Face Xet downloads |
+
+## PDF-first processing
+
+PDFs are inspected before the model loads. Pages that already have a usable
+text layer remain untouched. Image-only pages are processed one at a time and
+receive an invisible, searchable OCR text layer. This preserves the original
+page images, page size, layout, and visible appearance while avoiding the
+memory spikes caused by whole-document inference.
+
+## Version 0.0.3
+
+- Returns searchable PDF files for PDF uploads and same-format image files for
+  image uploads—no ZIP downloads.
+- Processes scanned PDFs page by page, skips pages that already contain text,
+  and releases accelerator memory between pages.
+- Keeps the model’s required 32K context but applies it to one PDF page at a
+  time, preventing whole-document memory spikes and stalled generations.
+- Uses the stable full-page mode for image files; the upstream crop mode was
+  removed because it can enter long malformed-token loops.
+- Fixes the upstream Apple MPS image-embedding scatter bug that silently
+  produced empty OCR output on Apple Silicon.
+- Adds native desktop icons on macOS and Windows.
+- Adds a local-only **Quit service** button.
 
 ## Version 0.0.2
 

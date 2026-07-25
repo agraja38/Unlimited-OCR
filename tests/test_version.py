@@ -8,5 +8,5 @@ def test_package_versions_match() -> None:
         encoding="utf-8"
     )
 
-    assert __version__ == "0.0.2"
-    assert 'version = "0.0.2"' in pyproject
+    assert __version__ == "0.0.3"
+    assert 'version = "0.0.3"' in pyproject

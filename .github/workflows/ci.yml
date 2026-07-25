@@ -16,5 +16,5 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python-version }}
-      - run: python -m pip install pytest
+      - run: python -m pip install pytest Pillow==11.3.0 pymupdf==1.27.2.2
       - run: python -m pytest

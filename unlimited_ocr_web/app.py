@@ -6,6 +6,7 @@ import os
 import gradio as gr
 
 from .config import Settings
+from .lifecycle import request_is_local, schedule_shutdown
 from .service import OCRService
 
 CSS = """
@@ -15,7 +16,15 @@ CSS = """
 .hero p { color: var(--body-text-color-subdued); margin: 0; }
 .run-button { min-height: 48px; }
 .status-card { min-height: 42px; }
+.footer-actions { align-items: center; }
+.quit-button { max-width: 160px; }
 """
+
+
+def quit_service(request: gr.Request) -> str:
+    if not request_is_local(request):
+        raise gr.Error("Quit is only available from this computer.")
+    return schedule_shutdown()
 
 
 def build_app(settings: Settings) -> gr.Blocks:
@@ -23,15 +32,13 @@ def build_app(settings: Settings) -> gr.Blocks:
 
     def run_ocr(
         uploaded_file: str | None,
-        image_mode: str,
         pdf_dpi: int,
         max_length: int,
         progress: gr.Progress = gr.Progress(track_tqdm=False),
     ) -> tuple[str, str, dict, dict]:
         try:
-            status_text, markdown, archive, preview_images = service.process(
+            status_text, markdown, output_file, preview_images = service.process(
                 uploaded_file,
-                image_mode,
                 pdf_dpi,
                 max_length,
                 progress,
@@ -39,7 +46,7 @@ def build_app(settings: Settings) -> gr.Blocks:
             return (
                 status_text,
                 markdown,
-                gr.update(value=archive, visible=True),
+                gr.update(value=output_file, visible=True),
                 gr.update(value=preview_images, visible=bool(preview_images)),
             )
         except Exception as exc:
@@ -50,7 +57,7 @@ def build_app(settings: Settings) -> gr.Blocks:
             """
             <div class="hero">
               <h1>Unlimited OCR</h1>
-              <p>Upload a document. Get clean Markdown.</p>
+              <p>Upload a document. Get a searchable PDF or OCR image.</p>
             </div>
             """
         )
@@ -77,12 +84,6 @@ def build_app(settings: Settings) -> gr.Blocks:
                     elem_classes=["run-button"],
                 )
                 with gr.Accordion("Options", open=False):
-                    image_mode = gr.Radio(
-                        ["Detailed", "Standard"],
-                        value="Detailed",
-                        label="Image mode",
-                        info="Detailed crops large images; Standard processes one full image.",
-                    )
                     pdf_dpi = gr.Slider(
                         100,
                         300,
@@ -91,11 +92,12 @@ def build_app(settings: Settings) -> gr.Blocks:
                         label="PDF render quality (DPI)",
                     )
                     max_length = gr.Slider(
-                        1024,
+                        16384,
                         32768,
                         value=32768,
                         step=1024,
-                        label="Maximum sequence length",
+                        label="Model context per page",
+                        info="32K is recommended; PDFs are still processed one page at a time.",
                     )
             with gr.Column(scale=7):
                 status = gr.Markdown(
@@ -110,7 +112,7 @@ def build_app(settings: Settings) -> gr.Blocks:
 
         with gr.Row():
             download = gr.File(
-                label="Download results (.zip)",
+                label="Download OCR document",
                 interactive=False,
                 visible=False,
             )
@@ -124,7 +126,7 @@ def build_app(settings: Settings) -> gr.Blocks:
 
         event = run_button.click(
             fn=run_ocr,
-            inputs=[upload, image_mode, pdf_dpi, max_length],
+            inputs=[upload, pdf_dpi, max_length],
             outputs=[status, result, download, previews],
             api_name="ocr",
             concurrency_limit=1,
@@ -148,9 +150,23 @@ def build_app(settings: Settings) -> gr.Blocks:
         )
         del event
 
-        gr.Markdown(
-            "Runs locally on the host machine. "
-            "The first request downloads about 6.7 GB of model weights."
+        with gr.Row(elem_classes=["footer-actions"]):
+            gr.Markdown(
+                "Runs locally on the host machine. "
+                "The first request downloads about 6.7 GB of model weights."
+            )
+            quit_button = gr.Button(
+                "Quit service",
+                variant="stop",
+                size="sm",
+                elem_classes=["quit-button"],
+            )
+        quit_button.click(
+            fn=quit_service,
+            outputs=status,
+            queue=False,
+            api_name=False,
+            show_progress="hidden",
         )
     return demo
 
