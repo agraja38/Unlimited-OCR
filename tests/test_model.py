@@ -1,11 +1,21 @@
+import sys
 from pathlib import Path
+from types import ModuleType
 from typing import Any
 
-import huggingface_hub
 import pytest
 
 from unlimited_ocr_web.config import Settings
 from unlimited_ocr_web.model import ModelManager
+
+
+def install_fake_hub(
+    monkeypatch: pytest.MonkeyPatch,
+    snapshot_download: Any,
+) -> None:
+    module = ModuleType("huggingface_hub")
+    module.snapshot_download = snapshot_download
+    monkeypatch.setitem(sys.modules, "huggingface_hub", module)
 
 
 def test_download_uses_reliable_resumable_settings(
@@ -23,7 +33,7 @@ def test_download_uses_reliable_resumable_settings(
         )
         return str(tmp_path)
 
-    monkeypatch.setattr(huggingface_hub, "snapshot_download", fake_download)
+    install_fake_hub(monkeypatch, fake_download)
     manager = ModelManager(Settings(model_dir=tmp_path))
 
     result = manager._download(lambda value, message: updates.append((value, message)))
@@ -45,7 +55,7 @@ def test_download_retries_once_and_preserves_actionable_error(
         attempts += 1
         raise TimeoutError("network stopped")
 
-    monkeypatch.setattr(huggingface_hub, "snapshot_download", failing_download)
+    install_fake_hub(monkeypatch, failing_download)
     manager = ModelManager(Settings(model_dir=tmp_path))
 
     with pytest.raises(RuntimeError, match="partial download has been preserved"):
