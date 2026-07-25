@@ -1,9 +1,7 @@
 from pathlib import Path
 from types import SimpleNamespace
 
-import pytest
-
-from unlimited_ocr_web.app import _request_is_local, quit_service
+from unlimited_ocr_web.lifecycle import request_is_local, schedule_shutdown
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -25,26 +23,24 @@ def _request(client_host: str, host_header: str) -> SimpleNamespace:
     )
 
 
-def test_quit_is_restricted_to_loopback(monkeypatch: pytest.MonkeyPatch) -> None:
-    timers: list[object] = []
-
-    class FakeTimer:
-        def __init__(self, *_args: object, **_kwargs: object) -> None:
-            timers.append(self)
-
-        def start(self) -> None:
-            return None
-
-    monkeypatch.setattr("unlimited_ocr_web.app.threading.Timer", FakeTimer)
+def test_quit_is_restricted_to_loopback() -> None:
     local = _request("127.0.0.1", "127.0.0.1:7860")
-    assert _request_is_local(local)
-    assert "Stopping" in quit_service(local)
-    assert len(timers) == 1
+    assert request_is_local(local)
 
     remote = _request("192.168.1.25", "192.168.1.10:7860")
-    assert not _request_is_local(remote)
-    with pytest.raises(Exception, match="only available"):
-        quit_service(remote)
+    assert not request_is_local(remote)
+
+
+def test_shutdown_is_scheduled_without_blocking() -> None:
+    calls: list[str] = []
+    assert "Stopping" in schedule_shutdown(lambda: calls.append("stopped"))
+    for _ in range(20):
+        if calls:
+            break
+        import time
+
+        time.sleep(0.05)
+    assert calls == ["stopped"]
 
 
 def test_ui_has_direct_download_and_quit_button() -> None:
