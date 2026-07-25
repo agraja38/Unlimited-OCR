@@ -36,11 +36,18 @@ chmod +x "${INSTALL_DIR}/run-web.sh" "${INSTALL_DIR}/run-web.command"
 DESKTOP_DIR="${HOME}/Desktop"
 if [[ -d "${DESKTOP_DIR}" ]]; then
   cp "${INSTALL_DIR}/Unlimited-OCR.html" "${DESKTOP_DIR}/Unlimited-OCR.html"
+  APP_BUNDLE="${DESKTOP_DIR}/Unlimited OCR.app"
+  ditto "${INSTALL_DIR}/desktop/macos/Unlimited OCR.app" "${APP_BUNDLE}"
+  mkdir -p "${APP_BUNDLE}/Contents/Resources"
+  cp "${INSTALL_DIR}/assets/Unlimited-OCR.icns" \
+    "${APP_BUNDLE}/Contents/Resources/Unlimited-OCR.icns"
+  chmod +x "${APP_BUNDLE}/Contents/MacOS/Unlimited OCR"
+  touch "${APP_BUNDLE}"
 fi
 
 echo
 echo "Installed Unlimited OCR Web."
 echo "Double-click ${INSTALL_DIR}/run-web.command to start it."
 if [[ -d "${DESKTOP_DIR}" ]]; then
-  echo "A browser launcher was also copied to ${DESKTOP_DIR}/Unlimited-OCR.html."
+  echo "Double-click ${DESKTOP_DIR}/Unlimited OCR.app to start the service and open the app."
 fi

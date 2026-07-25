@@ -30,11 +30,18 @@ $Python = Join-Path $InstallDir ".venv\Scripts\python.exe"
 $DesktopDir = [Environment]::GetFolderPath("Desktop")
 if ($DesktopDir) {
     Copy-Item (Join-Path $InstallDir "Unlimited-OCR.html") (Join-Path $DesktopDir "Unlimited-OCR.html") -Force
+    $Shell = New-Object -ComObject WScript.Shell
+    $Shortcut = $Shell.CreateShortcut((Join-Path $DesktopDir "Unlimited OCR.lnk"))
+    $Shortcut.TargetPath = Join-Path $InstallDir "run-web.cmd"
+    $Shortcut.WorkingDirectory = $InstallDir
+    $Shortcut.IconLocation = Join-Path $InstallDir "assets\Unlimited-OCR.ico"
+    $Shortcut.Description = "Start Unlimited OCR and open the web app"
+    $Shortcut.Save()
 }
 
 Write-Host ""
 Write-Host "Installed Unlimited OCR Web."
 Write-Host "Double-click `"$InstallDir\run-web.cmd`" to start it."
 if ($DesktopDir) {
-    Write-Host "A browser launcher was also copied to `"$DesktopDir\Unlimited-OCR.html`"."
+    Write-Host "Double-click `"$DesktopDir\Unlimited OCR.lnk`" to start the service and open the app."
 }

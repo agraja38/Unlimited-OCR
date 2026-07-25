@@ -1,0 +1,12 @@
+#!/bin/bash
+set -euo pipefail
+
+APP_ROOT="${HOME}/Applications/Unlimited-OCR-Web"
+LAUNCHER="${APP_ROOT}/run-web.command"
+
+if [[ ! -x "${LAUNCHER}" ]]; then
+  osascript -e 'display alert "Unlimited OCR is not installed" message "Run the macOS install command from the README, then try again."'
+  exit 1
+fi
+
+exec "${LAUNCHER}"
