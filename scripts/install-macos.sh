@@ -31,8 +31,16 @@ fi
 
 "${UV_BIN}" venv --python 3.12 "${INSTALL_DIR}/.venv"
 "${UV_BIN}" pip install --python "${INSTALL_DIR}/.venv/bin/python" -e "${INSTALL_DIR}"
-chmod +x "${INSTALL_DIR}/run-web.sh"
+chmod +x "${INSTALL_DIR}/run-web.sh" "${INSTALL_DIR}/run-web.command"
+
+DESKTOP_DIR="${HOME}/Desktop"
+if [[ -d "${DESKTOP_DIR}" ]]; then
+  cp "${INSTALL_DIR}/Unlimited-OCR.html" "${DESKTOP_DIR}/Unlimited-OCR.html"
+fi
 
 echo
 echo "Installed Unlimited OCR Web."
-echo "Launch it with: ${INSTALL_DIR}/run-web.sh"
+echo "Double-click ${INSTALL_DIR}/run-web.command to start it."
+if [[ -d "${DESKTOP_DIR}" ]]; then
+  echo "A browser launcher was also copied to ${DESKTOP_DIR}/Unlimited-OCR.html."
+fi

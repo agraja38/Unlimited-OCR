@@ -159,6 +159,11 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--share", action="store_true", help="Create a temporary public Gradio URL")
     parser.add_argument("--host", help="Override UNLIMITED_OCR_HOST")
     parser.add_argument("--port", type=int, help="Override UNLIMITED_OCR_PORT")
+    parser.add_argument(
+        "--no-browser",
+        action="store_true",
+        help="Do not open the app in the default web browser",
+    )
     return parser.parse_args()
 
 
@@ -183,6 +188,7 @@ def main() -> None:
         share=args.share,
         auth=auth,
         show_error=True,
+        inbrowser=not args.no_browser,
     )
 
 
